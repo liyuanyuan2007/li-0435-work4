@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>海味鲜生 · 水产海鲜商城</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        海味鲜生
+        <small>SEAFOOD MARKET · 学号末位5</small>
+      </div>
+      <div class="top-note">
+        今日水产海鲜 · 10:00-12:00减5元 / 18:00-20:00减4元
+      </div>
+      <a class="cart-link" href="#cart">🛒 购物车</a>
+    </header>
+
+    <!-- 首页横幅 -->
+    <section class="hero">
+      <div>
+        <p class="eyebrow">FRESH SEAFOOD DAILY</p>
+        <h1>今日海味，鲜到你家</h1>
+        <p class="hero-text">
+          精选鲜活水产与冷冻海鲜，模拟线上商城购物车结算。<br>
+          当前商城主题：水产海鲜商城。
+        </p>
+        <a class="hero-link" href="#goods">去选购海鲜 →</a>
+      </div>
+      <div class="hero-icon">🦞</div>
+    </section>
+
+    <!-- 时钟与购物车 -->
+    <div class="clock-order-grid">
+      <!-- 模拟时钟 -->
+      <section class="panel">
+        <h2>🕒 当前时间</h2>
+
+        <div class="clock">
+          <i class="num n12">12</i>
+          <i class="num n1">1</i>
+          <i class="num n2">2</i>
+          <i class="num n3">3</i>
+          <i class="num n4">4</i>
+          <i class="num n5">5</i>
+          <i class="num n6">6</i>
+          <i class="num n7">7</i>
+          <i class="num n8">8</i>
+          <i class="num n9">9</i>
+          <i class="num n10">10</i>
+          <i class="num n11">11</i>
+
+          <div class="hand hour" id="hourHand"></div>
+          <div class="hand minute" id="minuteHand"></div>
+          <div class="hand second" id="secondHand"></div>
+          <div class="pin"></div>
+        </div>
+
+        <div class="digital" id="digital">00:00:00</div>
+        <div class="date" id="date">加载日期中...</div>
+        <div class="time-rule" id="timeRule">正在判断时间优惠...</div>
+      </section>
+
+      <!-- 购物车 -->
+      <section class="panel" id="cart">
+        <h2>🛒 我的购物车</h2>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="summary" id="summary"></div>
+        <button class="checkout-btn" onclick="checkout()">模拟结算</button>
+        <p class="message" id="message"></p>
+      </section>
+    </div>
+
+    <!-- 商品展示 -->
+    <div class="goods-heading" id="goods">
+      <div>
+        <h2>🦐 水产海鲜精选</h2>
+        <p>三种商品均使用 Emoji 图标展示，点击“加入购物车”即可增加数量。</p>
+      </div>
+    </div>
+
+    <section class="goods-grid" id="goodsGrid"></section>
+
+    <!-- 优惠规则 -->
+    <section class="rules">
+      <h2>💰 统一金额优惠规则</h2>
+      <div class="rules-grid">
+        <div>
+          <b>商品总额不足59元</b>
+          <p>按原价结算，不收配送费。</p>
+        </div>
+        <div>
+          <b>商品总额59元至不足99元</b>
+          <p>加收6元配送费。</p>
+        </div>
+        <div>
+          <b>商品总额99元及以上</b>
+          <p>立减10元，不收配送费。</p>
+        </div>
+      </div>
+      <p class="note">
+        最终应付金额 = 商品总额 + 配送费 - 金额优惠 - 时间优惠。<br>
+        学号末位5专属时间优惠：10:00-12:00 减5元；18:00-20:00 减4元。
+      </p>
+    </section>
+
+    <footer class="footer">
+      海味鲜生 · Web实训上机作业4 · 学号末位5
+    </footer>
+  </div>
+
+  <script>
+    // 商品数据：水产海鲜主题
+    const goods = [
+      {
+        name: "鲜活鲈鱼",
+        desc: "当日捕捞，肉质细嫩，约600g/条。",
+        price: 39.9,
+        emoji: "🐟",
+        tag: "鲜活"
+      },
+      {
+        name: "厄瓜多尔大虾",
+        desc: "个大饱满，冷冻锁鲜，约500g/盒。",
+        price: 59.9,
+        emoji: "🦐",
+        tag: "热销"
+      },
+      {
+        name: "鲜活大闸蟹",
+        desc: "膏满黄肥，约3两/只，4只装。",
+        price: 79.9,
+        emoji: "🦀",
+        tag: "时令"
+      }
+    ];
+
+    // 购物车数量：与 goods 数组一一对应
+    const cart = [0, 0, 0];
+
+    // 学号末位5专属优惠时段
+    const PERIODS = [
+      {
+        start: 10 * 3600,
+        end: 12 * 3600,
+        discount: 5,
+        label: "10:00-12:00 减5元"
+      },
+      {
+        start: 18 * 3600,
+        end: 20 * 3600,
+        discount: 4,
+        label: "18:00-20:00 减4元"
+      }
+    ];
+
+    // 渲染商品
+    function renderGoods() {
+      const goodsGrid = document.getElementById("goodsGrid");
+
+      goodsGrid.innerHTML = goods.map((g, i) => {
+        return `
+          <article class="goods-card">
+            <div class="goods-picture">
+              ${g.emoji}
+              <i>${g.tag}</i>
+            </div>
+            <h3>${g.name}</h3>
+            <p class="goods-desc">${g.desc}</p>
+            <p class="goods-price">¥${g.price.toFixed(2)}</p>
+            <input
+              type="button"
+              value="加入购物车"
+              onclick="addToCart(${i})"
+            >
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 加入购物车
+    function addToCart(index) {
+      cart[index]++;
+      renderCart();
+      updateTotals();
+      document.getElementById("message").textContent =
+        `已将“${goods[index].name}”加入购物车。`;
+    }
+
+    // 移除一件商品
+    function removeFromCart(index) {
+      if (cart[index] > 0) {
+        cart[index]--;
+        renderCart();
+        updateTotals();
+        document.getElementById("message").textContent =
+          `已从购物车移除一件“${goods[index].name}”。`;
+      }
+    }
+
+    // 渲染购物车
+    function renderCart() {
+      const cartItems = document.getElementById("cartItems");
+      let html = "";
+      let hasGoods = false;
+
+      for (let i = 0; i < goods.length; i++) {
+        if (cart[i] > 0) {
+          hasGoods = true;
+          const subtotal = goods[i].price * cart[i];
+
+          html += `
+            <div class="cart-row">
+              <p>${goods[i].emoji} ${goods[i].name} × ${cart[i]}</p>
+              <b>¥${subtotal.toFixed(2)}</b>
+              <input
+                type="button"
+                value="移除"
+                onclick="removeFromCart(${i})"
+              >
+            </div>
+          `;
+        }
+      }
+
+      if (!hasGoods) {
+        html = "<p>购物车还是空的，去挑点海鲜吧～</p>";
+      }
+
+      cartItems.innerHTML = html;
+    }
+
+    // 判断当前时间属于哪个优惠时段
+    function getCurrentPeriod(now) {
+      const seconds =
+        now.getHours() * 3600 +
+        now.getMinutes() * 60 +
+        now.getSeconds();
+
+      for (let i = 0; i < PERIODS.length; i++) {
+        const p = PERIODS[i];
+        if (seconds >= p.start && seconds <= p.end) {
+          return p;
+        }
+      }
+
+      return null;
+    }
+
+    // 计算金额
+    function calculate() {
+      let total = 0;
+
+      for (let i = 0; i < goods.length; i++) {
+        total += goods[i].price * cart[i];
+      }
+
+      let delivery = 0;          // 配送费
+      let amountDiscount = 0;    // 金额优惠
+
+      // 统一金额优惠规则
+      if (total >= 99) {
+        delivery = 0;
+        amountDiscount = 10;
+      } else if (total >= 59) {
+        delivery = 6;
+        amountDiscount = 0;
+      } else {
+        delivery = 0;
+        amountDiscount = 0;
+      }
+
+      // 时间优惠
+      const now = new Date();
+      const period = getCurrentPeriod(now);
+      let timeDiscount = 0;
+
+      if (period && total > 0) {
+        timeDiscount = period.discount;
+      }
+
+      // 最终应付金额
+      let payable = total + delivery - amountDiscount - timeDiscount;
+
+      // 防止出现负数
+      if (payable < 0) {
+        payable = 0;
+      }
+
+      return {
+        total,
+        delivery,
+        amountDiscount,
+        timeDiscount,
+        payable,
+        period
+      };
+    }
+
+    // 更新汇总金额和时间优惠提示
+    function updateTotals() {
+      const result = calculate();
+      const summary = document.getElementById("summary");
+      const timeRule = document.getElementById("timeRule");
+
+      summary.innerHTML = `
+        <div>
+          <p>商品总额</p>
+          <b>¥${result.total.toFixed(2)}</b>
+        </div>
+        <div>
+          <p>配送费</p>
+          <b>¥${result.delivery.toFixed(2)}</b>
+        </div>
+        <div>
+          <p>金额优惠</p>
+          <b>-¥${result.amountDiscount.toFixed(2)}</b>
+        </div>
+        <div>
+          <p>时间优惠</p>
+          <b>-¥${result.timeDiscount.toFixed(2)}</b>
+        </div>
+        <div class="pay-total">
+          <p>应付合计</p>
+          <b>¥${result.payable.toFixed(2)}</b>
+        </div>
+      `;
+
+      if (result.period) {
+        timeRule.innerHTML = `当前时间优惠：${result.period.label}`;
+      } else {
+        timeRule.innerHTML =
+          "当前不在优惠时段（10:00-12:00 减5元；18:00-20:00 减4元）";
+      }
+    }
+
+    // 模拟结算
+    function checkout() {
+      const result = calculate();
+      const message = document.getElementById("message");
+
+      if (result.total === 0) {
+        message.textContent = "购物车是空的，请先加入商品。";
+        return;
+      }
+
+      message.textContent =
+        `模拟结算成功，最终应付 ¥${result.payable.toFixed(2)}。`;
+    }
+
+    // 更新模拟时钟
+    function updateClock() {
+      const now = new Date();
+
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      // 数字时间
+      const digital = document.getElementById("digital");
+      digital.textContent =
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0");
+
+      // 日期
+      const week = ["日", "一", "二", "三", "四", "五", "六"];
+      const date = document.getElementById("date");
+      date.textContent =
+        now.getFullYear() + "年" +
+        (now.getMonth() + 1) + "月" +
+        now.getDate() + "日 星期" + week[now.getDay()];
+
+      // 指针角度
+      const secondDeg = seconds * 6;
+      const minuteDeg = minutes * 6 + seconds * 0.1;
+      const hourDeg =
+        (hours % 12) * 30 +
+        minutes * 0.5 +
+        seconds * (0.5 / 60);
+
+      document.getElementById("secondHand").style.transform =
+        `translateX(-50%) rotate(${secondDeg}deg)`;
+      document.getElementById("minuteHand").style.transform =
+        `translateX(-50%) rotate(${minuteDeg}deg)`;
+      document.getElementById("hourHand").style.transform =
+        `translateX(-50%) rotate(${hourDeg}deg)`;
+
+      // 时间变化时，同步更新金额和时间优惠
+      updateTotals();
+    }
+
+    // 初始化
+    renderGoods();
+    renderCart();
+    updateClock();
+
+    // 每秒转动指针并更新时间
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
